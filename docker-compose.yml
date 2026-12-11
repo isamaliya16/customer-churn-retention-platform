@@ -1,0 +1,25 @@
+# One command: docker compose up --build   ->  http://localhost:8000/dashboard
+# Copy .env.example to .env first and set SECRET_KEY, JWT_SECRET_KEY (32+ characters), ADMIN_EMAIL, ADMIN_PASSWORD.
+services:
+  web:
+    build: .
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://churn_user:churn_pass@db:5432/churn_db
+      REDIS_URL: redis://redis:6379/0
+      RATELIMIT_STORAGE_URI: redis://redis:6379/1
+      FORCE_HTTPS: "false"        # local demo has no TLS proxy; remove this line behind a real HTTPS proxy
+      TRUST_PROXY: "false"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: churn_user, POSTGRES_PASSWORD: churn_pass, POSTGRES_DB: churn_db }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U churn_user -d churn_db"], interval: 5s, retries: 10 }
+  redis:
+    image: redis:7-alpine
+volumes:
+  pgdata:

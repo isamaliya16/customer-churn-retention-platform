@@ -5,7 +5,7 @@
 
 
 [![Status](https://img.shields.io/badge/Status-Completed-brightgreen?style=for-the-badge&logo=checkmarx&logoColor=white)](#)
-[![Tests](https://img.shields.io/badge/Tests-207%20Passed-2E86C1?style=for-the-badge&logo=pytest&logoColor=white)](#-8--testing)
+[![Tests](https://img.shields.io/badge/Tests-214%20Passed-2E86C1?style=for-the-badge&logo=pytest&logoColor=white)](#-8--testing)
 [![Coverage](https://img.shields.io/badge/Coverage-97%25-1A5276?style=for-the-badge&logo=codecov&logoColor=white)](#-8--testing)
 [![Best Model](https://img.shields.io/badge/Best%20Model-Logistic%20Regression%20%2B%20Platt%20Calibration-F39C12?style=for-the-badge&logo=scikitlearn&logoColor=white)](#-5--results)
 [![Dataset](https://img.shields.io/badge/Dataset-IBM%20Telco%20Customer%20Churn-6C3483?style=for-the-badge)](#-1--dataset)
@@ -23,7 +23,7 @@
 ![Pandas](https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
-![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=flat-square&logo=chartdotjs&logoColor=white)
+![Lucide](https://img.shields.io/badge/Lucide_icons-5B5BD6?style=flat-square)
 
 </div>
 
@@ -40,10 +40,10 @@
 | **Domain** | Telecom customer churn and retention |
 | **Dataset** | IBM / Kaggle *Telco Customer Churn* (7,043 real customers) + a 100,000-customer synthetic sample generated from it |
 | **Language / Framework** | Python 3.12, Flask 3, SQLAlchemy 2, scikit-learn, XGBoost |
-| **Dashboard** | Single-file HTML + vanilla JS + Chart.js (served by the API at `/dashboard`) |
-| **Database** | SQLite by default (zero setup); PostgreSQL optional |
-| **Selected model** | Logistic Regression (`logistic_regression_v2`) with Platt calibration |
-| **Tests** | 207 automated tests, 97% coverage, lint clean (black / isort / flake8) |
+| **Dashboard** | Plain HTML + CSS + vanilla JS, no build step and no chart library, Lucide icons built in (served by the API at `/dashboard`) |
+| **Database** | SQLite by default (zero setup); PostgreSQL 16 for production (migrations and all tests verified on it) |
+| **Selected model** | Logistic Regression (`logistic_regression_v3`) with Platt calibration |
+| **Tests** | 214 automated tests, 97% coverage, lint clean (black / isort / flake8) |
 
 <br>
 
@@ -61,7 +61,7 @@ This project is the **early-warning system** that closes that gap. A production-
 ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
    7,043 Real Customers → Clean → Encode → Scale
    ─────────────────────────────────────────────────
-   18 Input Features → 42 Encoded · 2 Classes (Stay/Churn)
+   18 Input Features → 40 Encoded (gender excluded) · 2 Classes (Stay/Churn)
    ─────────────────────────────────────────────────
    Predict → Explain → Recommend → Act → Measure Outcome
 ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
@@ -136,8 +136,8 @@ This project is the **early-warning system** that closes that gap. A production-
 | ⚖️ **Stage 4** | Calibration | Platt scaling on out-of-fold predictions · Brier 0.169 → 0.139 |
 | 💡 **Stage 5** | Explainability | Direction-aware key factors · recommendation rules |
 | 🌐 **Stage 6** | REST API | Auth · customers · predictions · analytics · actions · imports · exports |
-| 📈 **Stage 7** | Dashboard | Command center · campaign planner · action board · what-if simulator |
-| 🐳 **Stage 8** | Deployment & QA | Docker Compose · Alembic migrations · 207 tests · 97% coverage |
+| 📈 **Stage 7** | Dashboard | Overview · campaign planner · action board · what-if simulator |
+| 🐳 **Stage 8** | Deployment & QA | Docker Compose · Alembic migrations · 214 tests · 97% coverage |
 
 </div>
 
@@ -147,9 +147,9 @@ This project is the **early-warning system** that closes that gap. A production-
 
 ## 1 · Dataset
 
-**Real data (used to train and judge the model).** The IBM / Kaggle *Telco Customer Churn* file: 7,043 customers × 21 columns, 26.5% of customers churned. Stored in `data/raw/telco_customer_churn.csv`.
+**Real data (used to train and judge the model).** The IBM / Kaggle *Telco Customer Churn* file: 7,043 customers × 21 columns, 26.5% of customers churned. Downloaded automatically to `data/raw/telco_customer_churn.csv` the first time you train (the file is git-ignored).
 
-**100,000-customer sample (used to test the platform at scale).** `data/sample/customers_100k.csv` has 100,000 rows × 26 columns (20.6 MB, 26.4% churn). It is **synthetic**: `scripts/generate_dataset.py` re-samples the 7,043 real customers, adds small noise, and adds the fields a real CRM has (name, e-mail, signup date, churn date, about 1% blank values).
+**100,000-customer sample (used to test the platform at scale).** `data/sample/customers_100k.csv` (git-ignored; create it with `python scripts/generate_dataset.py`) has 100,000 rows × 26 columns (20.6 MB, 26.4% churn). It is **synthetic**: `scripts/generate_dataset.py` re-samples the 7,043 real customers, adds small noise, and adds the fields a real CRM has (name, e-mail, signup date, churn date, about 1% blank values).
 
 > ⚠️ **Important:** the model was trained on the real customers that this sample is made from. **Never use the 100k file to measure accuracy.** Use the held-out numbers in § 5.
 
@@ -158,7 +158,7 @@ This project is the **early-warning system** that closes that gap. A production-
 | Account | `tenure_months`, `monthly_charges`, `total_charges`, `contract_type`, `signup_date`, `is_active`, `churned_at` |
 | Services | `internet_service`, `phone_service`, `multiple_lines`, `online_security`, `online_backup`, `device_protection`, `tech_support`, `streaming_tv`, `streaming_movies` |
 | Billing | `paperless_billing`, `payment_method` |
-| Demographics | `gender`, `senior_citizen`, `partner`, `dependents` |
+| Demographics | `gender` (stored for reporting only, **not** used by the model), `senior_citizen`, `partner`, `dependents` |
 | Identity | `external_id`, `name`, `email` |
 
 **How the data is used:** 80% train / 20% test (stratified, fixed seed). `TotalCharges` is left out of the model because it is just tenure × monthly charges; keeping it made the linear model's coefficients unreliable. Missing values are filled by the model pipeline, exactly as in training.
@@ -171,7 +171,7 @@ This project is the **early-warning system** that closes that gap. A production-
 7,043 rows · 18 input features (26.5% churn)
         ↓  Impute: median (numeric) / mode (categorical), flag columns >40% missing
         ↓  One-Hot (14 nominal) · Ordinal (Contract) · StandardScaler (numeric)
-18 raw features → 42 encoded features
+17 raw features → 40 encoded features (gender is not a model input)
         ↓  Stratified 80 / 20 split
 5,634 train rows · 1,409 held-out test rows
         ↓  Same fitted pipeline saved with joblib and reused when serving
@@ -199,7 +199,7 @@ Training and live predictions can never drift apart
 | 9 | **Campaign ROI** | Picks only customers where expected revenue saved is higher than the offer cost; shows cost, ROI and a lift curve. | `insights_service.py` |
 | 10 | **Outcome tracking** | Records whether each retention action kept or lost the customer. | `action_service.py` |
 | 11 | **REST API & security** | JWT login with refresh and logout, admin / analyst roles, rate limits, CSP headers, one error format. | `app/api/`, `app/utils/` |
-| 12 | **Dashboard** | Nine pages: command center, customers, explorer, campaign planner, action board, simulator, import, model quality, admin. | `dashboard/index.html` |
+| 12 | **Dashboard** | Seven pages: overview, customers, segments, campaign planner, action board, import, model quality, plus a customer side panel with a what-if simulator and a guided tour. | `dashboard/index.html`, `style.css`, `app.js` |
 
 <details>
 <summary><b>📖 Click to expand — Concepts behind these topics</b></summary>
@@ -235,7 +235,7 @@ churn-retention-api/
 ├── dashboard/index.html        # the whole web app (one file)
 ├── data/
 │   ├── raw/telco_customer_churn.csv        # real dataset (7,043 rows)
-│   └── sample/customers_100k.csv           # synthetic 100,000-row sample
+│   └── sample/                             # generated 100,000-row sample (git-ignored)
 ├── migrations/                 # Alembic (only needed for PostgreSQL)
 ├── scripts/generate_dataset.py # makes the 100k sample
 ├── screenshots/                # images used in this README
@@ -272,60 +272,17 @@ Dashboard / API client
 
 ## 4 · Dashboard Screenshots
 
-Sign in at `http://127.0.0.1:5000/dashboard` (all screenshots below use the 100,000-customer sample).
+Sign in at `http://127.0.0.1:5000/dashboard`. White theme, soft animated light in the background, a glow that follows the mouse over cards, and plain-English text on every page, so a manager or HR reviewer can use it without training. Press **Ctrl + K** anywhere to search customers, or click **Take a tour**.
 
-### 🔐 Sign in
+| | |
+|---|---|
+| ![Overview](screenshots/02-overview.png) **Overview**: four headline numbers, a one-sentence insight, a risk donut (click a level to see those customers), weekly leavers, and "call these customers first". | ![Customers](screenshots/03-customers.png) **Customers**: every record, with search, risk / contract / status filters, sorting, 25 / 50 / 100 per page, and CSV export. |
+| ![Customer detail](screenshots/04-customer-detail.png) **Customer panel**: chance of leaving, the reasons in plain words, a suggested next step and a one-click task. | ![What-if](screenshots/07-what-if-simulator.png) **What-if**: change tenure, bill or contract and watch the risk move. Nothing is saved. |
+| ![Segments](screenshots/05-segments.png) **Segments**: which groups leave the most. | ![Campaign planner](screenshots/06-campaign-planner.png) **Campaign planner**: move the sliders, see cost, revenue saved and return. |
+| ![Action board](screenshots/08-action-board.png) **Action board**: to do, in progress, done, and whether the customer was kept. | ![Import](screenshots/09-import-data.png) **Import**: drag and drop a CSV, with live progress and history. |
+| ![Model quality](screenshots/10-model-quality.png) **Model quality**: the accuracy story in plain English first, numbers second. | ![Tour](screenshots/11-guided-tour.png) **Guided tour**: six steps for first-time viewers. |
 
-![Sign in](screenshots/01-login.png)
-*Figure 1 · Sign-in page. Accounts are created by an admin, nothing is pre-filled.*
-
-### 🧭 Command center
-
-![Command center](screenshots/02-command-center.png)
-*Figure 2 · Monthly revenue at risk, a 100-block risk bar of all active customers (1 block = 1%), weekly churn trend and the "who to call first" list.*
-
-### 👥 Customers
-
-![Customers](screenshots/03-customers.png)
-*Figure 3 · Search, filter and sort across about 73,600 active customers with page controls and CSV export.*
-
-![Customer detail](screenshots/04-customer-detail.png)
-*Figure 4 · Customer detail: churn chance gauge, the reasons behind the score (red pushes toward leaving, green toward staying), profile and actions.*
-
-### 🧩 Segment explorer
-
-![Segment explorer](screenshots/05-segment-explorer.png)
-*Figure 5 · Group customers by contract, tenure, bill, add-ons and more to see where revenue at risk is concentrated.*
-
-### 💰 Campaign planner
-
-![Campaign planner](screenshots/06-campaign-planner.png)
-*Figure 6 · Set offer cost, success rate, months and budget; the planner shows who to contact, total cost, net gain, ROI and the lift curve.*
-
-### 🔮 What-if simulator
-
-![What-if simulator](screenshots/07-what-if-simulator.png)
-*Figure 7 · Change a customer's contract, price or add-ons and watch the churn chance and its drivers move. Nothing is saved.*
-
-### 📋 Action board
-
-![Action board](screenshots/08-action-board.png)
-*Figure 8 · Drag-and-drop board (to do / in progress / finished) with due dates and Kept / Lost outcomes. The top cards show the real success rate.*
-
-### 📥 Import data
-
-![Import data](screenshots/09-import-data.png)
-*Figure 9 · Drag-and-drop CSV import with live progress, a row-by-row error report and a downloadable template.*
-
-### 🧠 Model quality
-
-![Model quality](screenshots/10-model-quality.png)
-*Figure 10 · Held-out recall, precision, F1 and ROC-AUC, calibration table, ROC curves and confusion matrix.*
-
-### 🌙 Dark mode
-
-![Dark mode](screenshots/11-dark-mode.png)
-*Figure 11 · Same command center in dark mode (switch with the moon button). Ctrl + K opens search from any page.*
+*Screenshots use a 6,000-customer demo database generated by `scripts/generate_dataset.py`.*
 
 <br>
 
@@ -341,15 +298,17 @@ All model numbers come from the **1,409 held-out customers** the model never saw
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC | Verdict |
 |:---|:---:|:---:|:---:|:---:|:---:|:---|
-| **Logistic Regression** | 74.0% | 50.7% | **77.5%** | **61.3%** | **83.8%** | ⭐ **Selected** |
-| XGBoost | 74.7% | 51.7% | 71.9% | 60.2% | 82.6% | 🥈 Close second |
-| Random Forest | 77.4% | 56.7% | 62.3% | 59.4% | 82.7% | 🥉 Highest accuracy, lowest recall |
+| **Logistic Regression** | 74.3% | 51.1% | **77.8%** | **61.7%** | **83.9%** | ⭐ **Selected** |
+| XGBoost | 74.0% | 50.7% | 73.5% | 60.0% | 82.7% | 🥈 Close second |
+| Random Forest | 77.2% | 56.4% | 62.8% | 59.4% | 82.7% | 🥉 Highest accuracy, lowest recall |
 
 </div>
 
-Confusion matrix of the selected model: **753** stayed and predicted stay, **282** stayed but flagged, **84** churners missed, **290** churners caught.
+These rows use the model's default 50% cut-off, which flags about 40% of customers. **The app itself uses a different, stricter rule:** a customer is **High risk** when the calibrated chance of leaving is 50% or more. At that real operating point the model flags **22.8%** of customers, catches **55.1%** of everyone who leaves, and **64.2%** of its flags are right (206 of 321). Quote those numbers, not the 77.8%.
 
-> 💡 **Key insight:** the three models are within about 1.3 ROC-AUC points of each other. Logistic Regression wins on *equal ranking quality + best recall + simplest to explain*, not by a landslide. Selection score = `0.4 × recall + 0.4 × F1 + 0.2 × ROC-AUC` on the churn class.
+Confusion matrix at the 50% cut-off: **756** stayed and predicted stay, **279** stayed but flagged, **83** churners missed, **291** churners caught.
+
+> 💡 **Key insight:** the three models are within about 1.2 ROC-AUC points of each other. Logistic Regression wins on *equal ranking quality + best recall + simplest to explain*, not by a landslide. Selection uses `0.4 × recall + 0.4 × F1 + 0.2 × ROC-AUC` on **cross-validation of the training data only**, so the test set is never used to choose the model.
 
 ### 5b · Are the probabilities honest? (calibrated, held-out)
 
@@ -358,8 +317,8 @@ Average predicted churn **26.7%** vs actual **26.5%** (Brier score **0.139**, do
 | Risk tier | Share of customers | Predicted churn | Actually churned | Share of all churners |
 |---|---|---|---|---|
 | 🔴 High (50%+) | 22.8% | 63.9% | 64.2% | 55.1% |
-| 🟠 Medium (25–50%) | 19.7% | 37.2% | 32.5% | 24.1% |
-| 🟢 Low (below 25%) | 57.6% | 8.4% | 9.6% | 20.9% |
+| 🟠 Medium (25–50%) | 19.9% | 37.0% | 32.5% | 24.3% |
+| 🟢 Low (below 25%) | 57.3% | 8.4% | 9.5% | 20.6% |
 
 > 📞 Contacting only the **High** tier reaches more than half of all churners while touching about a fifth of the customer base.
 
@@ -367,11 +326,11 @@ Average predicted churn **26.7%** vs actual **26.5%** (Brier score **0.139**, do
 
 | Task | Result |
 |---|---|
-| Import 100,000 customers and score 73,610 active ones | about 29 seconds |
+| Import 100,000 customers and score 73,610 active ones | about 26 seconds (re-measured) |
 | Score 20,000 rows (vectorised) | 0.5 seconds |
-| Every analytics endpoint (overview, segments, trends, risk, campaign, explorer) | under 1 second |
-| Customers with risk **High / Medium / Low** (active) | 10.2% / 18.3% / 71.5% |
-| Monthly revenue at risk | about $615,000 of $4.51M (13.7%) |
+| Analytics endpoints (overview, segments, risk, campaign, explorer) | under 0.5 seconds; trends about 1.1 seconds |
+| Customers with risk **High / Medium / Low** (active) | 10.2% / 18.3% / 71.6% |
+| Monthly revenue at risk | about $614,000 of $4.51M (13.6%) |
 
 These scale numbers show speed and the dashboard, not model accuracy (see the note in § 1).
 
@@ -418,7 +377,8 @@ python -m flask --app wsgi init-db
 python -m app.ml.ensure_model       # uses the bundled model; retrains only if it is missing
 python -m flask --app wsgi create-admin --email admin@example.com --password 'Admin@12345'
 
-# 3. load the 100,000 customers (about 30 s) and, optionally, demo actions
+# 3. create and load the 100,000-customer sample (about 30 s), then optional demo actions
+python scripts/generate_dataset.py
 python -m flask --app wsgi import-csv data/sample/customers_100k.csv
 python -m flask --app wsgi seed-actions
 
@@ -438,16 +398,17 @@ Sign in with `admin@example.com` / `Admin@12345` (**change this password for any
 **Optional settings** live in `.env` (see `.env.example`): `DATABASE_URL` for PostgreSQL (then run `flask db upgrade` instead of `init-db`), `REDIS_URL` for shared caching, token lifetimes, rate limits and the risk thresholds. In production (`FLASK_ENV=production`) the app refuses to start unless `SECRET_KEY` and `JWT_SECRET_KEY` are long random values.
 
 <details>
-<summary><b>🐳 Click to expand — Docker (PostgreSQL + Redis)</b></summary>
+<summary><b>🐳 Click to expand — Docker (PostgreSQL + Redis + Gunicorn)</b></summary>
 <br>
 
 ```bash
-cp .env.example .env          # set real SECRET_KEY / JWT_SECRET_KEY (32+ chars)
-docker compose up --build
-docker compose exec web flask create-admin --email you@example.com --password "a-strong-password"
+cp .env.example .env          # set SECRET_KEY and JWT_SECRET_KEY (32+ characters), ADMIN_EMAIL and ADMIN_PASSWORD
+docker compose up --build     # open http://localhost:8000/dashboard
 ```
 
-The compose stack runs web + PostgreSQL 16 + Redis 7 with health checks; database and Redis ports are not exposed to the host.
+On start the container runs the database migrations, creates (or updates) the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, then serves with Gunicorn. The stack is web + PostgreSQL 16 + Redis 7 with health checks; database and Redis ports are not exposed to the host. `FORCE_HTTPS=false` is set in the compose file because the local demo has no TLS proxy: remove it behind a real HTTPS proxy.
+
+The same start-up script (`docker/entrypoint.sh`) was run in production mode against PostgreSQL 16 during development, but **the Docker image itself was not built in the sandbox**, so run `docker compose up --build` once to confirm on your machine.
 
 </details>
 
@@ -476,7 +437,7 @@ All endpoints return JSON; every error uses `{"error": {"code", "message", "deta
 {
   "churn_probability": 0.791,
   "risk_level": "High",
-  "model_version": "logistic_regression_v2",
+  "model_version": "logistic_regression_v3",
   "key_factors": [
     {"feature": "tenure (short)", "impact": 0.9061, "direction": "increases churn risk"},
     {"feature": "InternetService=Fiber optic", "impact": 0.7618, "direction": "increases churn risk"}
@@ -499,7 +460,7 @@ python -m pytest --cov=app --cov-report=term-missing          # in-memory SQLite
 black --check --line-length 120 app tests scripts && flake8 app tests scripts
 ```
 
-**207 tests, 97% coverage.** They cover the ML pipeline and training, single and vectorised scoring (checked row by row to give identical results), every API endpoint (success, validation errors, permissions), the CSV import (good, bad and duplicate rows, skip vs update), campaign and explorer math, bulk actions, the CLI and rate limiting. A tiny model is built inside the tests, so they do not depend on the trained one.
+**214 tests, 97% coverage.** They cover the ML pipeline and training, single and vectorised scoring (checked row by row to give identical results), every API endpoint (success, validation errors, permissions), the CSV import (good, bad and duplicate rows, skip vs update), campaign and explorer math, bulk actions, the CLI and rate limiting. A tiny model is built inside the tests, so they do not depend on the trained one.
 
 <br>
 
@@ -518,7 +479,7 @@ black --check --line-length 120 app tests scripts && flake8 app tests scripts
 | Security | Flask-JWT-Extended, bcrypt, Flask-Limiter, Flask-Talisman, Flask-Cors |
 | Caching | Flask-Caching (in-process, or Redis if `REDIS_URL` is set) |
 | Machine learning | scikit-learn, XGBoost, SHAP, pandas, numpy, joblib |
-| Dashboard | HTML, vanilla JavaScript, Chart.js (CDN), Google Fonts (Manrope, Sora) |
+| Dashboard | HTML, CSS, vanilla JavaScript (no framework, no chart library), inline Lucide icons, Google Fonts (Inter, optional) |
 | Server / DevOps | Gunicorn, Docker (multi-stage), docker-compose |
 | Testing & style | pytest, pytest-cov, black, isort, flake8 |
 
@@ -534,14 +495,25 @@ All Python packages with pinned versions are listed in `requirements.txt` (run-t
 - **Explanations are conditional, not causal.** Use them as hints for a conversation.
 - **The real dataset is a one-time snapshot.** It has no dates, so real trend forecasting or drift detection is not possible with it. The weekly trend chart uses the dates in the synthetic sample.
 - **Campaign success rate is your assumption** until enough Kept / Lost outcomes are recorded on the action board.
-- **Fairness:** `gender` and `SeniorCitizen` are model inputs. Check that offers driven by them are acceptable where you operate.
+- **Fairness:** `gender` was removed from the model (it is only kept for reporting). `SeniorCitizen` is still a model input, so check that offers driven by it are acceptable where you operate.
+- **"Churn chance" is not "will respond to an offer".** The campaign planner assumes one success rate for everyone. Only an A/B test (or uplift model) can show who is actually persuadable.
 - **Retraining is manual** (`flask train`). There is no scheduled retraining or drift alert.
 - **CSV imports run in a background thread inside the web process**, so a worker restart during a large import can leave the job unfinished. A job queue would be the next step at larger scale.
-- **PostgreSQL** is supported but the newest migration was not run against a live PostgreSQL server in this build.
+- **PostgreSQL:** all migrations, the schema check and the full test suite were run against PostgreSQL 16.
+- **The `plan` column** only repeats the internet-service type. Removing it needs a database migration.
+- **The dashboard loads the Inter font from Google Fonts** (it falls back to the system font offline). Icons and charts need no outside service.
 - **Production hardening:** set `FLASK_ENV=production` and real secrets, and change the demo admin password. Only load model files (`.pkl`) from a source you trust.
 
 <br>
 
+
+---
+
+## 11 · Demo and interview notes
+
+See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) for a two-minute walkthrough, likely questions and resume bullets.
+
+<br>
 
 ---
 

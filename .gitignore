@@ -18,6 +18,7 @@ instance/
 .webassets-cache
 
 data/raw/*.csv
+data/sample/*.csv   # 20 MB demo file: regenerate with `python scripts/generate_dataset.py`
 !data/raw/.gitkeep
 # NOTE: app/ml/artifacts/ (model.pkl, pipeline.pkl, calibrator.pkl, metadata.json) IS committed on purpose, so a
 # fresh clone / Docker image can score customers immediately. `flask train` overwrites them.

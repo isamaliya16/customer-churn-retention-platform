@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from datetime import date
 
 import numpy as np
@@ -73,6 +74,11 @@ MONTH_DAYS = 30.4375
 
 def build(rows: int, as_of: date, seed: int = 2026, months: int = 24) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
+    if not os.path.exists(RAW):  # first run on a fresh clone: download the public Telco file once
+        sys.path.insert(0, ROOT)
+        from app.ml.fetch_data import fetch_telco_data
+
+        fetch_telco_data()
     real = pd.read_csv(RAW)
     real["TotalCharges"] = pd.to_numeric(real["TotalCharges"], errors="coerce")
     base = real.iloc[rng.integers(0, len(real), size=rows)].reset_index(drop=True)
