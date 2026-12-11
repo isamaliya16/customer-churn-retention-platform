@@ -75,7 +75,7 @@ class PredictionService:
             ids = self.customer_repo.unscored_ids(limit)
             requested = len(ids)
         else:
-            ids = self.customer_repo.active_ids(limit=limit, active_only=scope == "active")
+            ids = self.customer_repo.active_ids(limit=limit)  # churned customers are never scored
             requested = len(ids)
         summary = self.score_ids(ids)
         summary["requested"] = requested

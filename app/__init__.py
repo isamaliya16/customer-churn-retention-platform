@@ -33,14 +33,18 @@ RELAXED_CSP = {
 
 def create_app(config_name: str | None = None) -> Flask:
     config_name = config_name or os.environ.get("FLASK_ENV") or "development"
-    if config_name not in config_by_name:
-        config_name = "development"
+    if config_name not in config_by_name:  # a typo must not silently fall back to weak development settings
+        raise RuntimeError(f"Unknown FLASK_ENV {config_name!r}; use one of: {', '.join(config_by_name)}.")
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
     if app.config.get("TRUST_PROXY"):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)  # type: ignore[method-assign]
 
     configure_logging()
+    if (
+        config_name == "development"
+    ):  # show Werkzeug's "Running on http://..." line (and request lines) while developing
+        logging.getLogger("werkzeug").setLevel(logging.INFO)
     # Registered BEFORE Talisman so it runs AFTER Talisman (after_request hooks run in reverse order).
     _register_csp_override(app)
     _init_extensions(app, config_name)
@@ -84,8 +88,8 @@ def _init_extensions(app: Flask, config_name: str) -> None:
     talisman.init_app(
         app,
         content_security_policy={"default-src": "'self'"},
-        force_https=config_name == "production",
-        strict_transport_security=config_name == "production",
+        force_https=config_name == "production" and app.config["FORCE_HTTPS"],
+        strict_transport_security=config_name == "production" and app.config["FORCE_HTTPS"],
     )
 
 
@@ -134,6 +138,11 @@ def _register_dashboard(app: Flask) -> None:
     @limiter.exempt
     def dashboard():
         return send_from_directory(dashboard_dir, "index.html")
+
+    @app.route("/dashboard/<path:filename>")  # style.css and app.js (send_from_directory blocks path traversal)
+    @limiter.exempt
+    def dashboard_asset(filename: str):
+        return send_from_directory(dashboard_dir, filename)
 
 
 def _register_error_handlers(app: Flask) -> None:
@@ -228,7 +237,7 @@ def _register_request_hooks(app: Flask) -> None:
                 method=request.method,
                 status_code=response.status_code,
                 latency_ms=latency_ms,
-                ip_address=(request.headers.get("X-Forwarded-For", request.remote_addr) or "")[:64],
+                ip_address=(request.remote_addr or "")[:64],  # real client IP when TRUST_PROXY=true
             )
         )
         db.session.commit()

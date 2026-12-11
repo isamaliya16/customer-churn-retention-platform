@@ -58,6 +58,12 @@ class BaseConfig:
     # so accounts are created by an admin (POST /auth/register with an admin token or `flask create-admin`).
     ALLOW_PUBLIC_REGISTRATION: bool = os.environ.get("ALLOW_PUBLIC_REGISTRATION", "").lower() in ("1", "true", "yes")
 
+    # Reject request bodies above this size (the CSV import reads the whole upload into memory).
+    MAX_CONTENT_LENGTH: int = int(os.environ.get("MAX_UPLOAD_MB", 50)) * 1024 * 1024
+
+    # Production redirects http -> https. Set FORCE_HTTPS=false only for a local container with no TLS proxy in front.
+    FORCE_HTTPS: bool = os.environ.get("FORCE_HTTPS", "true").lower() in ("1", "true", "yes")
+
     TRUST_PROXY: bool = os.environ.get("TRUST_PROXY", "").lower() in ("1", "true", "yes")
 
     # --- CORS ---

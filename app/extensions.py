@@ -13,12 +13,6 @@ from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from flask_talisman import Talisman
 
-
-class Base:
-    """Placeholder to satisfy type checkers; SQLAlchemy() supplies the real
-    declarative base via `db.Model`."""
-
-
 db = SQLAlchemy()
 migrate = Migrate()
 jwt = JWTManager()

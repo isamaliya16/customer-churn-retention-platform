@@ -81,19 +81,6 @@ class CustomerRepository(BaseRepository[Customer]):
             )
         )
 
-    def iter_all(self, active_only: bool = False, only_ids: list[int] | None = None, limit: int | None = None):
-        stmt = select(Customer).order_by(Customer.id)
-        if active_only:
-            stmt = stmt.where(Customer.is_active.is_(True))
-        if only_ids is not None:
-            stmt = stmt.where(Customer.id.in_(only_ids))
-        if limit:
-            stmt = stmt.limit(limit)
-        return list(self.session.scalars(stmt))
-
-    def unscored(self, limit: int) -> list[Customer]:
-        return list(self.session.scalars(self._unscored_stmt(select(Customer)).limit(limit)))
-
     @staticmethod
     def _unscored_stmt(stmt):
         has_prediction = exists().where(Prediction.customer_id == Customer.id)

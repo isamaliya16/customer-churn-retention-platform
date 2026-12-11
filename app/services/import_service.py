@@ -43,8 +43,6 @@ TEMPLATE_EXAMPLE = (
 )
 _TRUE = {"true", "1", "yes", "y", "t", "active"}
 _FALSE = {"false", "0", "no", "n", "f", "inactive", "churned"}
-_lock = threading.Lock()
-_running: set[int] = set()
 
 
 def template_csv() -> str:
@@ -146,12 +144,13 @@ class ImportService:
         except ValidationAPIError as exc:
             db.session.rollback()
             job = db.session.get(ImportJob, job_id)
-            job.status, job.phase, job.message = "failed", "done", exc.message[:500]
+            job.status, job.phase, job.message = "failed", "done", self._failure_message(job, exc.message)
         except Exception as exc:  # noqa: BLE001 - never leave a job stuck in "running"
             logger.exception("Import job %s failed", job_id)
             db.session.rollback()
             job = db.session.get(ImportJob, job_id)
-            job.status, job.phase, job.message = "failed", "done", f"Unexpected error: {exc}"[:500]
+            job.status, job.phase = "failed", "done"
+            job.message = self._failure_message(job, f"Unexpected error: {exc}")
         job.finished_at = utcnow()
         db.session.commit()
         invalidate_analytics_cache()
@@ -159,6 +158,40 @@ class ImportService:
             os.remove(path)
         except OSError:  # pragma: no cover
             pass
+
+    @staticmethod
+    def _update_batches(updates: list[dict], columns: set[str]) -> list[list[dict]]:
+        """UPDATE mode must only change what the file actually provides.
+
+        A column that is absent from the CSV (or a blank cell) keeps its stored value, so a partial file can never
+        wipe a customer's profile or silently re-activate a churned customer. Rows with the same set of changed
+        fields are sent together, so bulk UPDATE stays fast."""
+        optional = {
+            "signup_date": {"signup_date"},
+            "total_charges": {"total_charges"},
+            "plan": {"plan", "internet_service"},
+            "is_active": {"is_active", "churned_at"},
+            "churned_at": {"is_active", "churned_at"},
+            "senior_citizen": {"senior_citizen"},
+            **{name: {name} for name in PROFILE_CHOICES},
+        }
+        groups: dict[tuple, list[dict]] = {}
+        for row in updates:
+            keep = {}
+            for key, value in row.items():
+                needs = optional.get(key)
+                if needs is not None and (not needs & columns or value is None):
+                    continue  # column not supplied (or cell left blank) -> leave the stored value alone
+                keep[key] = value
+            groups.setdefault(tuple(sorted(keep)), []).append(keep)
+        return list(groups.values())
+
+    @staticmethod
+    def _failure_message(job: ImportJob, reason: str) -> str:
+        """Be explicit when earlier chunks were already saved, so nobody assumes the import was rolled back."""
+        saved = (job.created_count or 0) + (job.updated_count or 0)
+        note = f" {saved:,} rows from earlier chunks were already saved; re-run in 'update' mode." if saved else ""
+        return (reason + note)[:500]
 
     def _import_chunk(self, job: ImportJob, raw: pd.DataFrame) -> list[int]:
         """Validate, then insert/update one chunk. Returns ids of ACTIVE customers touched (to be scored)."""
@@ -291,7 +324,8 @@ class ImportService:
             db.session.execute(insert(Customer), inserts)
             job.created_count += len(inserts)
         if updates:
-            db.session.execute(update(Customer), updates)
+            for batch in self._update_batches(updates, set(raw.columns)):
+                db.session.execute(update(Customer), batch)
             job.updated_count += len(updates)
         db.session.flush()
         if not touched_ext:

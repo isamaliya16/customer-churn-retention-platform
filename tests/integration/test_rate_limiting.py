@@ -35,8 +35,8 @@ def rl_app(monkeypatch):
         _db.session.commit()
     yield application
     with application.app_context():
+        # The tables belong to the session-wide `app` fixture; dropping them here breaks later tests on PostgreSQL.
         _db.session.remove()
-        _db.drop_all()
 
 
 @pytest.fixture
