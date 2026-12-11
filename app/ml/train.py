@@ -175,6 +175,24 @@ def _calibration_report(y_true, raw_proba, calibrated) -> dict:
     }
 
 
+def _operating_point(y_true, calibrated) -> dict:
+    """What the app really does: 'High' = calibrated probability >= RISK_MEDIUM_MAX. These are the numbers to quote
+    (the model-comparison table above uses the raw 0.5 cut-off, which flags many more customers)."""
+    y_true = np.asarray(y_true)
+    flagged = np.asarray(calibrated) >= RISK_MEDIUM_MAX
+    tp = int((flagged & (y_true == 1)).sum())
+    fp = int((flagged & (y_true == 0)).sum())
+    fn = int((~flagged & (y_true == 1)).sum())
+    tn = int((~flagged & (y_true == 0)).sum())
+    return {
+        "cutoff": RISK_MEDIUM_MAX,
+        "flagged_share": round(float(flagged.mean()), 4),
+        "recall": round(tp / max(tp + fn, 1), 4),
+        "precision": round(tp / max(tp + fp, 1), 4),
+        "confusion_matrix": {"labels": ["stayed", "churned"], "matrix": [[tn, fp], [fn, tp]]},
+    }
+
+
 def train_and_select_best() -> dict:
     """Full training workflow. Returns the metadata dict that also gets
     written to disk as metadata.json."""
@@ -263,6 +281,7 @@ def train_and_select_best() -> dict:
             "labels": ["stayed", "churned"],
             "matrix": confusion_matrix(y_test, best_model.predict(X_test_t)).tolist(),
         },
+        "operating_point": _operating_point(y_test, test_calibrated),
         "flag_threshold": round(flag_threshold, 4),
         "calibration": calibration,
         "roc_curves": {name: _roc_points(m, X_test_t, y_test) for name, m in fitted_models.items()},

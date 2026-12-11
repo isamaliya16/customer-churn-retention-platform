@@ -19,7 +19,6 @@ PAYMENT_METHODS = ("Electronic check", "Mailed check", "Bank transfer (automatic
 
 # Customer column -> model feature name
 PROFILE_TO_FEATURE = {
-    "gender": "gender",
     "senior_citizen": "SeniorCitizen",
     "partner": "Partner",
     "dependents": "Dependents",

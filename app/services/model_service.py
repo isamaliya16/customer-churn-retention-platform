@@ -28,6 +28,7 @@ class ModelService:
             "roc_curves": meta.get("roc_curves", {}),
             "outlier_report": meta.get("outlier_report", {}),
             "data_source": meta.get("data_source", "unknown"),
+            "operating_point": meta.get("operating_point"),
             "flag_threshold": meta.get("flag_threshold"),
             "calibration": meta.get("calibration"),
             "feature_importance": ml.global_feature_importance(),

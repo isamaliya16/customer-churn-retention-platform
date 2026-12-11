@@ -4,7 +4,6 @@ from marshmallow import Schema, ValidationError, fields, validate, validates_sch
 
 from app.constants import (
     ADDON_VALUES,
-    GENDERS,
     INTERNET_SERVICES,
     MULTIPLE_LINES,
     PAYMENT_METHODS,
@@ -22,7 +21,6 @@ class FeaturesSchema(Schema):
     MonthlyCharges = fields.Float(required=True, validate=validate.Range(min=0, max=100000), metadata={"example": 89.9})
     Contract = fields.Str(required=True, validate=validate.OneOf(("Month-to-month", "One year", "Two year")))
     SeniorCitizen = fields.Int(validate=validate.OneOf((0, 1)))
-    gender = fields.Str(validate=validate.OneOf(GENDERS))
     Partner = fields.Str(validate=validate.OneOf(YES_NO))
     Dependents = fields.Str(validate=validate.OneOf(YES_NO))
     PhoneService = fields.Str(validate=validate.OneOf(YES_NO))

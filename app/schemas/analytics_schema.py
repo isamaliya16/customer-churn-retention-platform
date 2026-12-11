@@ -126,6 +126,7 @@ class ModelInfoSchema(Schema):
     roc_curves = fields.Raw()
     outlier_report = fields.Raw()
     data_source = fields.Str()
+    operating_point = fields.Raw(allow_none=True)
     flag_threshold = fields.Float(allow_none=True)
     calibration = fields.Raw(allow_none=True)
     feature_importance = fields.List(fields.Raw())

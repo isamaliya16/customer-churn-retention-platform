@@ -31,7 +31,6 @@ ORDINAL_FEATURES = ["Contract"]
 ORDINAL_CATEGORIES = [["Month-to-month", "One year", "Two year"]]
 
 NOMINAL_FEATURES = [
-    "gender",
     "Partner",
     "Dependents",
     "PhoneService",
